@@ -43,7 +43,7 @@ The output of `latentcor` is a list with several elements:
 names(estimate)
 ```
 
-  - `zratios` is a list has the same length as the number of variables. Here the first element is a ($2\times1$) vector indicating the cumulative proportions for zeros and ones in the ternary variable (e.g. first element in vector is the proportion of zeros, second element in vector is the proportion of zeros and ones.) The second element of the list is NA for continuous variable.
+  - `zratios` is a list has the same length as the number of variables. Here the first element is a (<img src="https://latex.codecogs.com/svg.latex?\Large&space;2 \times 1" title="\Large 2\times1" />) vector indicating the cumulative proportions for zeros and ones in the ternary variable (e.g. first element in vector is the proportion of zeros, second element in vector is the proportion of zeros and ones.) The second element of the list is NA for continuous variable.
 
 ```{r zratios}
 estimate$zratios
