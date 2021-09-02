@@ -298,3 +298,167 @@ TN: \ -2\Phi(-\Delta_{k}^{1})\Phi(\Delta_{k}^{2}) + 2\Phi_{3}(-\Delta_{k}^{1},\D
 TT: \ -2\Phi_{4}(-\Delta_{j},-\Delta_{k},0,0;\Sigma_{4c}(r))+2\Phi_{4}(-\Delta_{j},-\Delta_{k},0,0;\Sigma_{4d}(r)) \\
 \end{cases}
 $$
+
+where $\Delta_{j}=\Phi^{-1}(\pi_{0j})$, $\Delta_{k}=\Phi^{-1}(\pi_{0k})$, $\Delta_{j}^{1}=\Phi^{-1}(\pi_{0j})$, $\Delta_{j}^{2}=\Phi^{-1}(\pi_{0j}+\pi_{1j})$, $\Delta_{k}^{1}=\Phi^{-1}(\pi_{0k})$, $\Delta_{k}^{2}=\Phi^{-1}(\pi_{0k}+\pi_{1k})$,
+
+$$
+\Sigma_{3a}(r)=
+\begin{pmatrix}
+1 & 0 & \frac{r}{\sqrt{2}} \\
+0 & 1 & -\frac{r}{\sqrt{2}} \\
+\frac{r}{\sqrt{2}} & -\frac{r}{\sqrt{2}} & 1
+\end{pmatrix}, \;\;\;
+\Sigma_{3b}(r)=
+\begin{pmatrix}
+1 & \frac{1}{\sqrt{2}} & \frac{r}{\sqrt{2}}\\
+\frac{1}{\sqrt{2}} & 1 & r \\
+\frac{r}{\sqrt{2}} & r & 1
+\end{pmatrix}, \;\;\;
+\Sigma_{3c}(r)=
+\begin{pmatrix}
+1 & -r & \frac{1}{\sqrt{2}} \\
+-r & 1 & -\frac{r}{\sqrt{2}} \\
+\frac{1}{\sqrt{2}} & -\frac{r}{\sqrt{2}} & 1
+\end{pmatrix},
+$$
+
+$$
+\Sigma_{3d}(r)=
+\begin{pmatrix}
+1 & 0 & -\frac{1}{\sqrt{2}} \\
+0 & 1 & -\frac{r}{\sqrt{2}} \\
+-\frac{1}{\sqrt{2}} & -\frac{r}{\sqrt{2}} & 1
+\end{pmatrix}, \;\;\;
+\Sigma_{3e}(r)=
+\begin{pmatrix}
+1 & 0 & 0 \\
+0 & 1 & r \\
+0 & r & 1
+\end{pmatrix},  \;\;\;
+\Sigma_{4a}(r)=
+\begin{pmatrix}
+1 & 0 & 0 & \frac{r}{\sqrt{2}} \\
+0 & 1 & -r & \frac{r}{\sqrt{2}} \\
+0 & -r & 1 & -\frac{1}{\sqrt{2}} \\
+\frac{r}{\sqrt{2}} & \frac{r}{\sqrt{2}} & -\frac{1}{\sqrt{2}} & 1
+\end{pmatrix},
+$$
+
+$$
+\Sigma_{4b}(r)=
+\begin{pmatrix}
+1 & 0 & r & \frac{r}{\sqrt{2}} \\
+0 & 1 & 0 & \frac{r}{\sqrt{2}} \\
+r & 0 & 1 & \frac{1}{\sqrt{2}} \\
+\frac{r}{\sqrt{2}} & \frac{r}{\sqrt{2}} & \frac{1}{\sqrt{2}} & 1
+\end{pmatrix}, \;\;\;
+\Sigma_{4c}(r)=
+\begin{pmatrix}
+1 & 0 & \frac{1}{\sqrt{2}} & -\frac{r}{\sqrt{2}} \\
+0 & 1 & -\frac{r}{\sqrt{2}} & \frac{1}{\sqrt{2}} \\
+\frac{1}{\sqrt{2}} & -\frac{r}{\sqrt{2}} & 1 & -r \\
+-\frac{r}{\sqrt{2}} & \frac{1}{\sqrt{2}} & -r & 1
+\end{pmatrix}\;\;\text{and}\;\;
+\Sigma_{4d}(r)=
+\begin{pmatrix}
+1 & r & \frac{1}{\sqrt{2}} & \frac{r}{\sqrt{2}} \\
+r & 1 & \frac{r}{\sqrt{2}} & \frac{1}{\sqrt{2}} \\
+\frac{1}{\sqrt{2}} & \frac{r}{\sqrt{2}} & 1 & r \\
+\frac{r}{\sqrt{2}} & \frac{1}{\sqrt{2}} & r & 1
+\end{pmatrix}.
+$$
+
+
+
+# Estimation methods
+
+Given the form of bridge function $F$, obtaining a moment-based estimation $\widehat \sigma_{jk}$ requires inversion of $F$. `latentcor` implements two methods for calculation of the inversion:
+
+  * `method = "original"` [Subsection describing original method and relevant parameter `tol`](#original)
+  * `method = "approx"` [Subsection describing approximation method and relevant parameter `ratio`](#approx)
+  
+Both methods calculate inverse bridge function applied to each element of sample Kendall's $\tau$ matrix. Because the calculation is performed point-wise (separately for each pair of variables), the resulting point-wise estimator of correlation matrix may not be positive semi-definite. `latentcor` performs projection of the pointwise-estimator to the space of positive semi-definite matrices, and allows for shrinkage towards identity matrix using the parameter `nu` (see [Subsection describing adjustment of point-wise estimator and relevant parameter `nu`](#shrinkage)).
+
+## Original method (`method = "original"`) {#original }
+
+Original estimation approach relies on numerical inversion of $F$ based on solving uni-root optimization problem. Given the calculated $\widehat \tau_{jk}$ (sample Kendall's $\tau$ between variables $j$ and $k$), the estimate of latent correlation $\widehat \sigma_{jk}$ is obtained by calling `optimize` function to solve the following optimization problem:
+$$
+\widehat r_{jk} = \arg\min_{r} \{F(r) - \widehat \tau_{jk}\}^2.
+$$
+The parameter `tol` controls the desired accuracy of the minimizer and is passed to `optimize`, with the default precision of 1e-8:
+
+```{r callR, warning = FALSE, message = F}
+estimate = latentcor(X, types = c("con", "bin", "ter", "tru"), method = "original", tol = 1e-8)
+```
+
+***Algorithm for Original method***
+
+**Input**: $F(r)=F(r, \mathbf{\Delta})$ - bridge function based on the type of variables $j$, $k$
+
+   - Step 1. Calculate $\hat{\tau}_{jk}$ using (1).
+   
+```{r kendall}
+estimate$K
+```
+   
+   - Step 2. For binary/truncated variable $j$, set $\hat{\mathbf{\Delta}}_{j}=\hat{\Delta}_{j}=\Phi^{-1}(\pi_{0j})$ with $\pi_{0j}=\sum_{i=1}^{n}\frac{I(x_{ij}=0)}{n}$. For ternary variable $j$, set $\hat{\mathbf{\Delta}}_{j}=(\hat{\Delta}_{j}^{1}, \hat{\Delta}_{j}^{2})$ where $\hat{\Delta}_{j}^{1}=\Phi^{-1}(\pi_{0j})$ and $\hat{\Delta}_{j}^{2}=\Phi^{-1}(\pi_{0j}+\pi_{1j})$ with $\pi_{0j}=\sum_{i=1}^{n}\frac{I(x_{ij}=0)}{n}$ and $\pi_{1j}=\sum_{i=1}^{n}\frac{I(x_{ij}=1)}{n}$.
+   
+```{r zratios_2}
+estimate$zratios
+```
+   
+   - Compute $F^{-1}(\hat{\tau}_{jk})$ as $\hat{r}_{jk}=argmin\{F(r)-\hat{\tau}_{jk}\}^{2}$ solved via `optimize` function in *R* with accuracy `tol`.
+
+```{r estimate2}
+estimate$Rpointwise
+```
+
+
+## Approximation method (`method = "approx"`) {#approx}
+
+A faster approximation method is based on multi-linear interpolation of pre-computed inverse bridge function on a fixed grid of points [@yoon2021fast]. This is possible as the inverse bridge function is an analytic function of at most 5 parameters:
+
+  - Kendall's $\tau$
+  - Proportion of zeros in the 1st variable 
+  - (Possibly) proportion of zeros and ones in the 1st variable
+  - (Possibly) proportion of zeros in the 2nd variable
+  - (Possibly) proportion of zeros and ones in the 2nd variable
+
+
+In short, d-dimensional multi-linear interpolation uses a weighted average of $2^{d}$ neighbors to approximate the function values at the points within the d-dimensional cube of the neighbors, and to perform interpolation, `latentcor` takes advantage of the R package `chebpol` [@R-chebpol]. This approximation method has been first described in [@yoon2021fast] for continuous/binary/truncated cases. In `latentcor`, we additionally implement ternary case, and optimize the choice of grid as well as interpolation boundary for faster computations with smaller memory footprint.
+
+
+
+
+```{r callR2, warning = FALSE, message = F}
+estimate = latentcor(X, types = c("con", "bin", "ter", "tru"), method = "approx")
+```
+
+
+***Algorithm for Approximation method *** 
+
+**Input**: Let $\check{g}=h(g)$, pre-computed values $F^{-1}(h^{-1}(\check{g}))$ on a fixed grid $\check{g}\in\check{\cal{G}}$ based on the type of variables $j$ and $k$. For binary/continuous case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j})$; for binary/binary case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}, \check{\Delta}_{k})$; for truncated/continuous case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j})$; for truncated/truncated case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}, \check{\Delta}_{k})$; for ternary/continuous case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}^{1}, \check{\Delta}_{j}^{2})$; for ternary/binary case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}^{1}, \check{\Delta}_{j}^{2}, \check{\Delta}_{k})$; for ternary/truncated case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}^{1}, \check{\Delta}_{j}^{2}, \check{\Delta}_{k})$; for ternay/ternary case, $\check{g}=(\check{\tau}_{jk}, \check{\Delta}_{j}^{1}, \check{\Delta}_{j}^{2}, \check{\Delta}_{k}^{1}, \check{\Delta}_{k}^{2})$.
+
+  - Step 1 and Step 2 same as Original method.
+  
+  - Step 3. If $|\hat{\tau}_{jk}|\le \mbox{ratio}\times \bar{\tau}_{jk}(\cdot)$, apply interpolation; otherwise apply Original method.
+
+
+
+To avoid interpolation in areas with high approximation errors close to the boundary, we use hybrid scheme in Step 3. The parameter `ratio` controls the size of the region where the interpolation is performed (`ratio = 0` means no interpolation, `ratio = 1` means interpolation is always performed). For the derivation of approximate bound for BC, BB, TC, TB, TT cases see @yoon2021fast. The derivation of approximate bound for NC, NB, NN, NT case is in the Appendix.
+
+$$
+\bar{\tau}_{jk}(\cdot)=
+\begin{cases}
+2\pi_{0j}(1-\pi_{0j})  &   for \; BC \; case\\
+2\min(\pi_{0j},\pi_{0k})\{1-\max(\pi_{0j}, \pi_{0k})\}  &   for \; BB \; case\\
+2\{\pi_{0j}(1-\pi_{0j})+\pi_{1j}(1-\pi_{0j}-\pi_{1j})\}  &   for \; NC \; case\\
+2\min(\pi_{0j}(1-\pi_{0j})+\pi_{1j}(1-\pi_{0j}-\pi_{1j}),\pi_{0k}(1-\pi_{0k}))  &   for \; NB \; case\\
+2\min(\pi_{0j}(1-\pi_{0j})+\pi_{1j}(1-\pi_{0j}-\pi_{1j}), \\
+\;\;\;\;\;\;\;\;\;\;\pi_{0k}(1-\pi_{0k})+\pi_{1k}(1-\pi_{0k}-\pi_{1k}))  &   for \; NN \; case\\
+1-(\pi_{0j})^{2}  &   for \; TC \; case\\
+2\max(\pi_{0k},1-\pi_{0k})\{1-\max(\pi_{0k},1-\pi_{0k},\pi_{0j})\}  &   for \; TB \; case\\
+1-\{\max(\pi_{0j},\pi_{0k},\pi_{1k},1-\pi_{0k}-\pi_{1k})\}^{2}  &   for \; TN \; case\\
+1-\{\max(\pi_{0j},\pi_{0k})\}^{2}  &   for \; TT \; case\\
+\end{cases}
+$$
