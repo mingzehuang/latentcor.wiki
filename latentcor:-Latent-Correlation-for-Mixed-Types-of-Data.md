@@ -174,14 +174,3 @@ for (s in 1:10){
 }
 proc.time() - start_time
 ```
-
-# Mathematical framework for estimation
-
-We summarize the corresponding references. Each of this combinations is implemented in `latentcor`.
-
-|Type | continuous | binary | ternary | zero-inflated (truncated) |
-|-----|----------|----------|----------|----------|
-|continuous | @liu2009nonparanormal |- | -| - |
-|binary | @fan2017high | @fan2017high | - | - |
-|ternary | @quan2018rank | @quan2018rank | @quan2018rank | - |
-|zero-inflated (truncated) | @yoon2020sparse | @yoon2020sparse | See Appendix | @yoon2020sparse |
