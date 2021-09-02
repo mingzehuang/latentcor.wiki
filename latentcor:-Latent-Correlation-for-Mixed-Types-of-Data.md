@@ -6,7 +6,7 @@ R package `latentcor` utilizes the powerful semi-parametric latent Gaussian copu
 
 ## A simple example with two variables
 
-First, we will generate a pair of variables with different types using a sample size (- <img src="https://latex.codecogs.com/gif.latex?n=100" /> ) which will serve as example data. Here first variable will be ternary, and second variable will be continuous.
+First, we will generate a pair of variables with different types using a sample size (n = 100) which will serve as example data. Here first variable will be ternary, and second variable will be continuous.
 
 ```{r data_generation}
 simdata = gen_data(n = 100, types = c("ter", "con"))
